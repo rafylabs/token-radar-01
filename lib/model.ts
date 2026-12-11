@@ -120,19 +120,47 @@ function farmPlan(p: Protocol, age: number | null): string[] {
   const chain = p.chains[0] ?? 'the protocol’s primary chain';
   const capital = p.tvl_usd >= 5e9 ? 250 : p.tvl_usd >= 1e9 ? 150 : p.tvl_usd >= 1e8 ? 100 : 50;
   const hold = age === null ? 30 : age < 180 ? 60 : age < 365 ? 45 : 30;
+  const reviews = Math.ceil(hold / 7);
+  const gas = chain === 'Ethereum' ? [2, 12] : [0.25, 3];
   let action: string;
-  if (/lend|cdp|collateral/.test(category)) action = `Supply $${capital} of a supported stablecoin to ${p.name} on ${chain}`;
-  else if (/dex|perp|derivative|basis|leveraged farm/.test(category)) action = `Make one low-size swap or liquidity position in ${p.name} on ${chain}`;
-  else if (/rwa/.test(category)) action = `Review eligibility, then purchase or deposit $${capital} in ${p.name} on ${chain}`;
-  else if (/curator|allocator|vault|yield/.test(category)) action = `Deposit $${capital} into a diversified ${p.name} vault on ${chain}`;
-  else if (/restak|staking/.test(category)) action = `Use the supported staking asset to test one ${p.name} staking route on ${chain}`;
-  else if (/prediction/.test(category)) action = `Fund a small position and make one market interaction in ${p.name} on ${chain}`;
-  else action = `Connect a funded wallet and complete one core ${p.name} action on ${chain}`;
+  let review: string;
+  if (/restak|staking/.test(category)) {
+    action = 'Check supported assets, operator exposure, slashing and exit queues; test a small staking route only if available.';
+    review = 'Check operator status, reward terms and the withdrawal queue; the evaluation window does not override a lockup.';
+  } else if (/perp|derivative|basis|leveraged farm/.test(category)) {
+    action = 'Inspect collateral, funding and liquidation rules; prefer a demo if available. Use a live position only if its loss mechanics are understood.';
+    review = 'Review margin, funding costs and open orders; close exposure if it exceeds the original loss budget.';
+  } else if (/rwa/.test(category)) {
+    action = 'Check jurisdiction, investor eligibility, issuer terms and redemption limits before considering a supported subscription; stop if ineligible.';
+    review = 'Review issuer disclosures and redemption dates; do not treat the planning window as a promise of liquidity.';
+  } else if (/cdp/.test(category)) {
+    action = 'Inspect collateral and liquidation thresholds; test a collateral deposit if supported. Borrowing or minting is optional and adds liquidation exposure.';
+    review = 'Check collateral health and any outstanding debt; repay debt before withdrawing collateral.';
+  } else if (/lend|collateral/.test(category)) {
+    action = 'Inspect asset support, utilization and withdrawal liquidity; test a small supply position if supported. A borrow is not needed for this plan.';
+    review = 'Check utilization, supply rates, asset exposure and available withdrawal liquidity.';
+  } else if (/dex/.test(category)) {
+    action = 'Inspect pool liquidity and slippage, then test one small spot swap if supported. Review impermanent loss before choosing an LP position.';
+    review = 'Check the received asset or LP balance, pool fees and any price divergence; avoid volume loops.';
+  } else if (/curator|allocator|vault|yield/.test(category)) {
+    action = 'Inspect underlying strategies, curator permissions and withdrawal terms; test one supported vault deposit only after reviewing concentration.';
+    review = 'Check strategy allocations, fees, exposure changes and withdrawal availability.';
+  } else if (/prediction/.test(category)) {
+    action = 'Read market resolution and settlement rules; use one small position only if eligible, treating the entire stake as a possible loss.';
+    review = 'Check market resolution status and settlement terms; do not add positions solely to accumulate activity.';
+  } else if (/chain|layer/.test(category)) {
+    action = 'Verify the network and its gas asset; test one small transfer or supported app action. Check bridge assumptions before moving funds across chains.';
+    review = 'Check transaction finality, app exposure and any network or bridge notices.';
+  } else {
+    action = 'Read the official documentation to identify a supported core action and its exit path; test it only if the asset and fee exposure are clear.';
+    review = 'Check the position, current product terms and whether an exit remains available.';
+  }
   return [
-    `Set up a separate wallet, verify the official app and network, and keep recovery material offline. Cost: $0. Time: about 5 minutes.`,
-    `${action} Use no more than $${capital} initially and confirm the transaction details before signing. Cost: roughly $2–8 gas. Time: 10–20 minutes.`,
-    `Repeat a genuine core interaction once each week and keep a dated record of the transactions. Cost: about $1–4 per visit. Time: 5–10 minutes weekly.`,
-    `Keep the position active for at least ${hold} days, then check official rewards information before deciding whether to unwind. Cost: capital remains at risk. Time: ${hold} days.`,
+    `Prepare · Verify ${p.name}’s official app, eligibility and ${chain} network using its documentation. Use a separate wallet and record the intended exit. Cost: $0. Time: 5–10 minutes.`,
+    `Test · ${action} Cap initial asset exposure at $${capital} on ${chain}; verify every approval. Cost: $${gas[0]}–${gas[1]} network-fee reserve for one entry; asset exposure is separate. Time: 10–20 minutes.`,
+    `Monitor · ${review} Keep a dated transaction log and make ${reviews} read-only weekly reviews over a ${hold}-day evaluation window. Cost: $0 for reviews. Time: 5–10 minutes per review.`,
+    `Exit check · At the end of the ${hold}-day window, verify ${p.name}’s redemption or settlement route before closing; an exit may be delayed or unavailable. Check official reward terms separately; no token or eligibility is assumed. Cost: $${gas[0]}–${gas[1]} network-fee reserve for one exit. Time: 5–10 minutes, plus any queue.`,
+    `Planning total · Up to $${capital} in asset exposure, plus $${gas[0]! * 2}–${gas[1]! * 2} reserved for two network transactions. Active time: ${20 + reviews * 5}–${40 + reviews * 10} minutes across ${hold} days. These are estimates, not observed fees; approvals, bridges, product fees, funding, slippage and asset losses are extra.`,
   ];
 }
 
@@ -201,8 +229,8 @@ export function buildRadar(text: string): { snapshot: Snapshot; rows: Row[]; rad
       implied_value_usd: implied,
       breakdown: {
         base: MODEL.base, category_multiplier: category,
-        growth_multiplier: Math.round(growth * 10000) / 10000,
-        maturity_multiplier: Math.round(maturity * 10000) / 10000,
+        growth_multiplier: growth,
+        maturity_multiplier: maturity,
         growth_pct: growthPct,
       },
       farm_steps: farmPlan(p, age),

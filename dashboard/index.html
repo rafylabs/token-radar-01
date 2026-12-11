@@ -4,12 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Token Radar — launch watch</title>
+  <meta name="description" content="Compare pre-token protocols, inspect a transparent TVL-based value model, and review practical activity plans from a frozen protocol snapshot.">
+  <meta name="theme-color" content="#101516">
+  <title>Token Radar / Pre-token intelligence</title>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <a class="skip" href="#board">Skip to radar</a>
-  <main id="board" aria-busy="true"></main>
+  <main id="board" aria-busy="true" tabindex="-1">
+    <div class="boot-state" role="status">
+      <p class="eyebrow">Token Radar / 01</p>
+      <h1>Reading the snapshot.</h1>
+      <p>The board loads from the local data file beside this dashboard.</p>
+      <noscript><p>Enable JavaScript to search the board and inspect protocol details. The complete ranked data is also available in board.json beside the dashboard folder.</p></noscript>
+    </div>
+  </main>
   <script src="../data.js"></script>
   <script src="app.js"></script>
 </body>

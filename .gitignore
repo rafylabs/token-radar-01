@@ -5,3 +5,4 @@ node_modules/
 BUILD_BRIEF.md
 transcripts.tar.gz
 *.log
+opencode.json
